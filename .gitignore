@@ -1,0 +1,10 @@
+.DS_Store
+xcuserdata/
+build/
+*.xcuserstate
+# Never commit these.
+*.p12
+*.p8
+*.key
+*.cer
+*.mobileprovision

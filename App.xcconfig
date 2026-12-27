@@ -1,0 +1,8 @@
+// What makes this app yours. Change these three lines.
+PRODUCT_BUNDLE_IDENTIFIER = com.example.hello
+INFOPLIST_KEY_CFBundleDisplayName = Hello
+MARKETING_VERSION = 1.0
+
+// The workflow sets these when it signs. In Xcode they stay empty, and Xcode signs as usual.
+CURRENT_PROJECT_VERSION = $(CI_BUILD_NUMBER:default=1)
+PROVISIONING_PROFILE_SPECIFIER = $(CI_PROFILE)

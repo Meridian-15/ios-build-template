@@ -1,0 +1,58 @@
+#!/bin/bash
+# Leaves the Mac as it was. Runs before a build, for what a crashed one left behind, and after it.
+#   ci/clean.sh before     only what's old
+#   ci/clean.sh after      what this run made, too
+set -euo pipefail
+# shellcheck source=ci/common.sh
+. "$(dirname "$0")/common.sh"
+when="${1:-after}" days="${CI_KEEP_DAYS:-7}"
+
+take_profile() { # a note of ours says which one we put there
+  local uuid
+  uuid="$(cat "$1")"
+  if [[ "$uuid" =~ ^[0-9A-Za-z-]+$ ]]; then
+    rm -f "${PROFILES:?}/${uuid:?}.mobileprovision"
+    echo "Removed the profile $uuid"
+  fi
+  rm -f "${1:?}"
+}
+
+if [ "$when" = after ]; then
+  if [ -e "$KEYCHAIN" ]; then
+    lock_list
+    security delete-keychain "$KEYCHAIN" && echo "Removed the keychain of this run"
+    unlock_list
+  fi
+  if [ -e "$KEEP/profile-$RUN" ]; then take_profile "$KEEP/profile-$RUN"; fi
+  for ending in p12 plist mobileprovision; do rm -f "${TEMP:?}/ios-build-${RUN:?}.$ending"; done
+fi
+
+# What a killed run left behind: older than any build may take.
+if [ -d "$KEEP" ]; then
+  while IFS= read -r note; do take_profile "$note"; done < <(find "$KEEP" -maxdepth 1 -name 'profile-*' -mmin +360)
+  # The compiled pieces make the next build faster. After a week they go, or the disk fills up.
+  if [ -d "$KEEP/derived-data" ]; then
+    if [ ! -e "$KEEP/since" ]; then touch "$KEEP/since"; fi
+    if [ -n "$(find "$KEEP/since" -mtime +"$days")" ]; then
+      echo "Removed compiled pieces older than $days days: $(du -sh "$KEEP/derived-data" | cut -f1)"
+      rm -rf "${KEEP:?}/derived-data" "${KEEP:?}/since"
+    fi
+  fi
+fi
+# The runner empties its own folder. So a killed run leaves a name on macOS's list, and no file behind it.
+lock_list
+stay=() gone=0
+while IFS= read -r line; do
+  case "$line" in
+    '') ;;
+    */ios-build-*.keychain-db)
+      if [ -e "$line" ] && [ -z "$(find "$line" -mmin +360)" ]; then stay+=("$line"); else rm -f "${line:?}"; gone=1; fi ;;
+    *) stay+=("$line") ;;
+  esac
+done < <(listed_keychains)
+if [ "$gone" = 1 ]; then
+  security list-keychains -d user -s ${stay[@]+"${stay[@]}"}
+  echo "Took old keychains of ours off the list"
+fi
+unlock_list
+df -h "$HOME" | awk 'NR == 2 {print $4 " free on this Mac"}'

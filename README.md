@@ -1,13 +1,13 @@
-# iOS build template
+# iOS TestFlight GitHub Actions template
 
-A small iPhone app with a workflow that tests it, signs it and sends it to TestFlight. It runs on GitHub's Macs or on your own, whichever is available. Made for people who wait for a Mac, or fight with `errSecInternalComponent`.
+A minimal MIT SwiftUI app template with a GitHub Actions workflow that tests on the iOS Simulator, code-signs without `errSecInternalComponent`, and uploads to TestFlight. Runs on GitHub's Apple silicon or Intel Macs, or on your own self-hosted Mac, whichever is free first.
 
-- **Tests on every push.** That works right away, without an Apple account.
-- **Signs with a keychain of its own,** made for one run and deleted after it. Your login keychain isn't touched.
-- **Says what's missing.** No secret yet, wrong password, expired profile, profile for another app: each one gets a clear sentence, most of them before the build starts.
-- **Cleans up,** so your own Mac doesn't fill up with keychains, profiles and old builds.
+- **Tests on every push.** Runs in the iOS Simulator right away, with no Apple Developer account required.
+- **Signs with an isolated keychain,** created for one run and deleted afterwards. Your login keychain is never touched.
+- **Fails fast on missing secrets.** Missing secret, wrong password, expired profile, or mismatched bundle ID each print a plain error before waiting for a Mac.
+- **Cleans up after itself,** so a self-hosted Mac doesn't fill up with stale keychains, provisioning profiles, and old builds.
 
-No fastlane, no Ruby, no packages. Nine short shell scripts you can read, MIT.
+No Fastlane, no Ruby, no external packages. Nine short shell scripts you can read, MIT.
 
 ## Start
 
@@ -109,11 +109,10 @@ The template scripts send nothing home and collect no telemetry. They only talk 
 
 ## What was tried, and what wasn't
 
-On December 27, 2026:
-
-- **On a Mac with macOS 27.0.1 and Xcode 27.3:** archiving, signing and exporting `App.ipa`, with one of Apple's development profiles and automatic signing. The tests compile.
-- **On an Intel Mac with macOS 14.8.3:** `ci/selftest.sh`, all of it. And the five minutes above: with a fresh keychain, `codesign` worked right away and ended with `errSecInternalComponent` after 330 seconds. With this template's keychain, it still worked.
-- **Not yet:** a run on GitHub's own Macs, signing the way the workflow does it, with an App Store profile of your own, the upload to TestFlight, and the tests running in a simulator. The workflows are checked with [actionlint](https://github.com/rhysd/actionlint) 1.7.12.
+- **On GitHub Actions (December 28, 2026):** the `pick` job chose `macos-26-intel` via `Meridian-15/pick-a-free-mac@v1`, and the `test` job built and ran the unit tests in the iOS Simulator on GitHub's runner ([passing run](https://github.com/Meridian-15/ios-build-template/actions/runs/52325431073)).
+- **On a Mac with macOS 27.0.1 and Xcode 27.3 (December 27, 2026):** archiving, signing, and exporting `App.ipa` with a development profile and automatic signing, plus compiling the tests.
+- **On an Intel Mac with macOS 14.8.3 (December 27, 2026):** `ci/selftest.sh` (all 20 checks), plus reproducing the 300-second keychain lock (`codesign` failed with `errSecInternalComponent` after 330 seconds on a default keychain and succeeded with `ci/sign-in.sh`).
+- **Not yet run end-to-end on GitHub's runners:** the `ship` job with a real App Store distribution profile and the optional TestFlight upload (`xcrun altool`). The workflows were checked with [actionlint](https://github.com/rhysd/actionlint) 1.7.12.
 
 If one of those doesn't work for you, please tell us.
 
@@ -123,6 +122,6 @@ ci/selftest.sh    # tries the scripts with made-up certificates. No Apple accoun
 
 ---
 
-Made by [Roomier](https://roomier.dev/?from=github), Meridian 15 Ltd., Calgary, Canada. We rent out [a whole Mac mini M6 in Calgary that nobody else is on](https://roomier.dev/mac/order?for=day&from=github) to people who are tired of the queue: US$15 a day, US$59 a week or US$139 a month, and you only pay for the days you had it. It has 12 cores, 16 GB of memory and 245 GB of disk (130 GB free). You're a standard user on it, without `sudo`. This works just as well without one. Something wrong? hello@roomier.dev
+Made by [Roomier](https://roomier.dev/?from=github), Meridian 15 Ltd., Calgary, Canada. Need a dedicated Mac mini for private GitHub Actions builds without waiting in the queue? We rent [a whole Mac mini M6 in Calgary](https://roomier.dev/mac/order?for=day&from=github) (12 cores, 16 GB of memory, 245 GB of disk with 130 GB free, standard user without `sudo`) for US$15 a day, US$59 a week, or US$139 a month, cancel any day. This template works on GitHub's Macs or your own without renting from us. Issues or questions: hello@roomier.dev.
 
 [MIT License](LICENSE). We're not affiliated with Apple or GitHub. Xcode, TestFlight and iPhone are trademarks of Apple Inc. GitHub is a trademark of GitHub, Inc.
